@@ -4,7 +4,9 @@ Purpose
 
 This document defines the calculation methodology used by the Clever Reimbursement Estimator project.
 
-The goal is to estimate Clever’s monthly reimbursement rate as accurately as possible before Clever publishes the official reimbursement rate.
+The current goal is to estimate the spot-price component of Clever’s monthly
+reimbursement rate as accurately as possible before Clever publishes the official
+reimbursement rate.
 
 The calculation methodology must remain:
 
@@ -24,6 +26,9 @@ This project is not affiliated with Clever.
 All estimates produced by this project are unofficial.
 
 Only Clever can publish the official reimbursement rate.
+
+This estimator currently produces a spot-price estimate only. It does not
+produce the full Clever reimbursement rate.
 
 The purpose of this project is to provide the best possible estimate based on publicly available information and observed historical behaviour.
 
@@ -46,6 +51,19 @@ The reimbursement rate is not based on where a customer lives.
 The reimbursement rate is not based on when an individual customer charges.
 
 The reimbursement rate is calculated using national averages.
+
+Based on Clever's public page, the full reimbursement rate includes multiple
+components:
+
+* Nord Pool electricity purchase price
+* Average net tariff C rates
+* Energinet system tariff
+* VAT
+* Electricity tax refund rate
+
+The first implementation estimates only the Nord Pool/spot-price component.
+The remaining components must be added later only when their national source,
+effective dates, and averaging rules are documented.
 
 ⸻
 
@@ -148,9 +166,10 @@ National Price Principle
 
 A critical assumption of this project:
 
-The reimbursement rate is a national average.
+The reimbursement spot-price estimate is a national average.
 
-The project should therefore calculate a national average using Clever’s methodology.
+The project should therefore calculate a national average using Clever’s
+published time windows.
 
 The project must NOT:
 
@@ -158,7 +177,7 @@ The project must NOT:
 * Produce a DK2 reimbursement rate
 * Produce user-specific reimbursement rates
 
-The reimbursement estimate represents a single national value.
+The reimbursement spot-price estimate represents a single national value.
 
 ⸻
 
@@ -178,9 +197,9 @@ Potential sources:
 
 ⸻
 
-Tariffs
+Full Rate Components
 
-The reimbursement rate includes more than raw spot prices.
+The full Clever reimbursement rate includes more than raw spot prices.
 
 Potential components:
 
@@ -192,7 +211,10 @@ Potential components:
 * Electricity tax adjustments
 * Electricity tax reimbursement
 
-The exact composition should be continuously verified against Clever’s published methodology.
+These components are not part of the current estimator output.
+
+The exact composition should be continuously verified against Clever’s published
+methodology before any full-rate estimate is implemented.
 
 ⸻
 
@@ -234,7 +256,7 @@ Monthly Estimate Formula
 
 Conceptually:
 
-Estimated Monthly Rate
+Estimated Monthly Spot-Price Component
 =
 Average(
   Actual Included Hours
@@ -292,9 +314,10 @@ Historical Validation
 
 Every month the project should compare:
 
-Estimated Rate
+Estimated Spot-Price Component
 vs
-Official Clever Rate
+Official Clever spot-price component where available, or published rate with
+component breakdown
 
 Metrics:
 

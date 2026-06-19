@@ -1,10 +1,12 @@
-Clever Reimbursement Estimator
+Clever Reimbursement Spot Price Estimator
 
-Open-source estimation engine for Clever’s monthly reimbursement rate.
+Open-source estimation engine for the spot-price component of Clever’s monthly
+reimbursement rate.
 
 Purpose
 
-This project estimates Clever’s monthly reimbursement rate before Clever publishes the official value.
+This project estimates the national spot-price component of Clever’s monthly
+reimbursement rate before Clever publishes the official value.
 
 The estimator is based on:
 
@@ -20,6 +22,22 @@ Project Status
 Early development.
 
 The calculation methodology is still being researched and validated.
+
+Current implementation:
+
+* Calculates an estimated national reimbursement spot price from supplied hourly
+  national spot prices
+* Applies Clever's documented reimbursement time windows
+* Separates actual and forecast prices
+* Returns a confidence level based on the share of actual hours
+* Returns included-hour coverage for the selected month
+* Can fetch real prices and forecasts from Strømligning
+
+Not implemented yet:
+
+* Full Clever reimbursement-rate composition
+* National tariff, VAT, and electricity tax components
+* Historical Clever rate validation
 
 Architecture
 
@@ -73,7 +91,7 @@ Goals
 
 Short-term:
 
-* Estimate current month’s reimbursement rate
+* Estimate current month’s reimbursement spot-price component
 
 Long-term:
 
@@ -87,3 +105,140 @@ Disclaimer
 All estimates are unofficial.
 
 Only Clever can publish official reimbursement rates.
+
+The current implementation estimates only the spot-price component per kWh. It
+does not calculate personal charging reimbursement amounts and does not include
+tariffs, transport, taxes, VAT, subscriptions, or other add-ons.
+
+API
+
+Health check:
+
+GET /health
+
+Current month estimate using real data:
+
+GET /estimate/current
+
+Query parameters:
+
+* month: Optional month in YYYY-MM format. Defaults to the current UTC month.
+* priceAreas: Optional comma-separated price areas. Defaults to DK1,DK2.
+
+Example:
+
+GET /estimate/current?month=2026-06
+
+Local Test
+
+Install dependencies:
+
+```sh
+npm install
+```
+
+Run a local estimate for the current UTC month:
+
+```sh
+npm run estimate:current
+```
+
+Run a local estimate for a specific month:
+
+```sh
+npm run estimate:current -- --month 2026-06
+```
+
+Return JSON:
+
+```sh
+npm run estimate:current -- --month 2026-06 --json
+```
+
+Estimate:
+
+POST /estimate
+
+Example request:
+
+```json
+{
+  "month": "2026-06",
+  "generatedAt": "2026-06-18T10:00:00.000Z",
+  "prices": [
+    {
+      "timestamp": "2026-06-01T00:00:00.000Z",
+      "dkkPerKwh": 1.1,
+      "kind": "actual"
+    },
+    {
+      "timestamp": "2026-06-01T01:00:00.000Z",
+      "dkkPerKwh": 1.2,
+      "kind": "actual"
+    },
+    {
+      "timestamp": "2026-06-01T11:00:00.000Z",
+      "dkkPerKwh": 1.4,
+      "kind": "forecast"
+    }
+  ]
+}
+```
+
+Data Sources
+
+Strømligning
+
+The real-data endpoint currently uses:
+
+* /api/prices
+* forecast=true
+* priceArea=DK1 and DK2
+* details.electricity.value as the spot-price component
+
+The estimator fetches raw Strømligning price records and aggregates any
+15-minute records into hourly averages before applying Clever's included-hour
+windows.
+
+The estimator creates a temporary national price by equally weighting DK1 and
+DK2. This is an explicit assumption until Clever's national weighting methodology
+has been verified.
+
+It intentionally does not use Strømligning's total price fields, because those
+may include tariffs, taxes, VAT, or other components outside the current
+spot-price scope.
+
+Strømligning license and attribution:
+
+Data provided by Strømligning. https://stromligning.dk
+
+The Strømligning API is documented at:
+
+https://stromligning.dk/api/docs/
+
+Energi Data Service
+
+Energi Data Service remains a candidate for observed historical spot prices.
+It has not been wired into the first real-data implementation because the
+estimator needs forecast values as well as observed values.
+
+Example response:
+
+```json
+{
+  "estimate": {
+    "month": "2026-06",
+    "generatedAt": "2026-06-18T10:00:00.000Z",
+    "estimatedRateDkkPerKwh": 1.2333,
+    "confidence": "medium",
+    "includedHours": {
+      "total": 3,
+      "expected": 360,
+      "coverageRatio": 0.008,
+      "actual": 2,
+      "forecast": 1
+    },
+    "assumptions": []
+  }
+}
+```

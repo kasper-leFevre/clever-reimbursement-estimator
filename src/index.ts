@@ -1,0 +1,133 @@
+import { monthRangeUtc } from "./domain/month.js";
+import { estimateMonthlyReimbursement } from "./domain/reimbursement-estimator.js";
+import type { EstimateInput } from "./domain/types.js";
+import { StromligningPriceProvider } from "./providers/stromligning.js";
+
+interface Env {
+  STROMLIGNING_API_KEY?: string;
+}
+
+function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
+  return new Response(JSON.stringify(body, null, 2), {
+    ...init,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      ...init.headers
+    }
+  });
+}
+
+function badRequest(message: string): Response {
+  return jsonResponse({ error: message }, { status: 400 });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (request.method === "GET" && url.pathname === "/health") {
+      return jsonResponse({ status: "ok" });
+    }
+
+    if (request.method === "GET" && url.pathname === "/estimate/current") {
+      return estimateCurrentMonth(url, env);
+    }
+
+    if (request.method !== "POST" || url.pathname !== "/estimate") {
+      return jsonResponse(
+        {
+          error: "Not found",
+          endpoints: {
+            health: "GET /health",
+            currentEstimate: "GET /estimate/current?month=YYYY-MM",
+            estimate: "POST /estimate"
+          }
+        },
+        { status: 404 }
+      );
+    }
+
+    let payload: EstimateInput;
+
+    try {
+      payload = (await request.json()) as EstimateInput;
+    } catch {
+      return badRequest("Request body must be valid JSON.");
+    }
+
+    if (!payload.month || !Array.isArray(payload.prices)) {
+      return badRequest("Request body must include month and prices.");
+    }
+
+    try {
+      const estimate = estimateMonthlyReimbursement(payload);
+
+      return jsonResponse({
+        estimate
+      });
+    } catch (error) {
+      return badRequest(error instanceof Error ? error.message : "Unable to estimate reimbursement.");
+    }
+  }
+};
+
+async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
+  const month = url.searchParams.get("month") ?? new Date().toISOString().slice(0, 7);
+  const priceAreas = parsePriceAreas(url.searchParams.get("priceAreas"));
+
+  let range;
+
+  try {
+    range = monthRangeUtc(month);
+  } catch (error) {
+    return badRequest(error instanceof Error ? error.message : "Invalid month.");
+  }
+
+  const providerOptions = {
+    fetch,
+    priceAreas
+  };
+  const provider = new StromligningPriceProvider(
+    env.STROMLIGNING_API_KEY === undefined
+      ? providerOptions
+      : {
+          ...providerOptions,
+          apiKey: env.STROMLIGNING_API_KEY
+        }
+  );
+
+  try {
+    const providerResult = await provider.getMonthlyPrices(range);
+    const estimate = estimateMonthlyReimbursement({
+      month,
+      generatedAt: new Date().toISOString(),
+      prices: providerResult.prices,
+      assumptions: providerResult.assumptions
+    });
+
+    return jsonResponse({
+      estimate: {
+        ...estimate,
+        dataSources: providerResult.dataSources
+      }
+    });
+  } catch (error) {
+    return jsonResponse(
+      {
+        error: error instanceof Error ? error.message : "Unable to estimate reimbursement from real data."
+      },
+      { status: 502 }
+    );
+  }
+}
+
+function parsePriceAreas(value: string | null): string[] {
+  if (value === null || value === "") {
+    return ["DK1", "DK2"];
+  }
+
+  return value
+    .split(",")
+    .map((area) => area.trim().toUpperCase())
+    .filter((area) => area.length > 0);
+}

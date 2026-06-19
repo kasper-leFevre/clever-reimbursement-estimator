@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "rootDir": ".",
+    "outDir": "dist-test",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "src/domain/**/*.ts",
+    "src/providers/**/*.ts",
+    "test/**/*.ts"
+  ]
+}

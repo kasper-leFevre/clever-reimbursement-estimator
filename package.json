@@ -1,0 +1,16 @@
+{
+  "name": "clever-reimbursement-estimator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "estimate:current": "npm run build && node scripts/estimate-current.mjs",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260616.1",
+    "@types/node": "^24.0.3",
+    "typescript": "^5.8.3"
+  }
+}

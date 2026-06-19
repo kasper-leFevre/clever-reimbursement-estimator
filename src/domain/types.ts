@@ -1,0 +1,46 @@
+export type ConfidenceLevel = "low" | "medium" | "high";
+
+export type PriceKind = "actual" | "forecast";
+
+export interface HourlyPrice {
+  /**
+   * ISO-8601 timestamp for the beginning of the priced hour.
+   */
+  timestamp: string;
+  /**
+   * National price in DKK/kWh for the hour.
+   */
+  dkkPerKwh: number;
+  kind: PriceKind;
+}
+
+export interface IncludedHour {
+  timestamp: string;
+  hour: number;
+  month: number;
+  dkkPerKwh: number;
+  kind: PriceKind;
+}
+
+export interface EstimateInput {
+  month: string;
+  generatedAt?: string;
+  prices: HourlyPrice[];
+  assumptions?: string[];
+}
+
+export interface ReimbursementEstimate {
+  month: string;
+  generatedAt: string;
+  estimatedRateDkkPerKwh: number;
+  confidence: ConfidenceLevel;
+  includedHours: {
+    total: number;
+    expected: number;
+    coverageRatio: number;
+    actual: number;
+    forecast: number;
+  };
+  assumptions: string[];
+  dataSources?: string[];
+}

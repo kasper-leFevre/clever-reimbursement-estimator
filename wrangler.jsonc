@@ -1,0 +1,6 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clever-reimbursement-estimator",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-18"
+}
