@@ -27,7 +27,7 @@ Current implementation:
 
 * Calculates an estimated national reimbursement spot price from supplied hourly
   national spot prices
-* Applies Clever's documented reimbursement time windows
+* Applies Clever's documented reimbursement time windows in Danish local time
 * Separates actual and forecast prices
 * Returns a confidence level based on the share of actual hours
 * Returns included-hour coverage for the selected month
@@ -198,7 +198,7 @@ The real-data endpoint currently uses:
 
 The estimator fetches raw Strømligning price records and aggregates any
 15-minute records into hourly averages before applying Clever's included-hour
-windows.
+windows in Europe/Copenhagen local time.
 
 The estimator creates a temporary national price by equally weighting DK1 and
 DK2. This is an explicit assumption until Clever's national weighting methodology

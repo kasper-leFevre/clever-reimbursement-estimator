@@ -6,14 +6,15 @@ import { estimateMonthlyReimbursement } from "../src/domain/reimbursement-estima
 import type { HourlyPrice } from "../src/domain/types.js";
 
 test("includes night hours all year", () => {
-  assert.equal(isIncludedCleverHour(new Date("2026-01-01T00:00:00.000Z")), true);
-  assert.equal(isIncludedCleverHour(new Date("2026-01-01T05:00:00.000Z")), true);
-  assert.equal(isIncludedCleverHour(new Date("2026-01-01T06:00:00.000Z")), false);
+  assert.equal(isIncludedCleverHour(new Date("2025-12-31T23:00:00.000Z")), true);
+  assert.equal(isIncludedCleverHour(new Date("2026-01-01T04:00:00.000Z")), true);
+  assert.equal(isIncludedCleverHour(new Date("2026-01-01T05:00:00.000Z")), false);
 });
 
 test("includes extra midday hours from April through September", () => {
-  assert.equal(isIncludedCleverHour(new Date("2026-06-01T11:00:00.000Z")), true);
-  assert.equal(isIncludedCleverHour(new Date("2026-06-01T16:00:00.000Z")), true);
+  assert.equal(isIncludedCleverHour(new Date("2026-06-01T09:00:00.000Z")), true);
+  assert.equal(isIncludedCleverHour(new Date("2026-06-01T14:00:00.000Z")), true);
+  assert.equal(isIncludedCleverHour(new Date("2026-06-01T15:00:00.000Z")), false);
   assert.equal(isIncludedCleverHour(new Date("2026-10-01T11:00:00.000Z")), false);
 });
 
@@ -26,7 +27,7 @@ test("filters prices to Clever reimbursement windows", () => {
 
   assert.deepEqual(
     filterIncludedHours(prices).map((hour) => hour.hour),
-    [0, 11]
+    [2, 12, 13]
   );
 });
 

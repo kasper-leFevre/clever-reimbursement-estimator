@@ -69,6 +69,12 @@ effective dates, and averaging rules are documented.
 
 Time Windows Included
 
+All time windows are interpreted in Danish local time:
+
+Europe/Copenhagen
+
+This includes daylight saving time.
+
 All Months
 
 The following hours are always included:

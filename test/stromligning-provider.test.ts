@@ -7,8 +7,8 @@ import { StromligningPriceProvider } from "../src/providers/stromligning.js";
 test("creates UTC month ranges", () => {
   assert.deepEqual(monthRangeUtc("2026-06"), {
     month: "2026-06",
-    from: "2026-06-01T00:00:00.000Z",
-    to: "2026-07-01T00:00:00.000Z"
+    from: "2026-05-31T22:00:00.000Z",
+    to: "2026-06-30T22:00:00.000Z"
   });
 });
 

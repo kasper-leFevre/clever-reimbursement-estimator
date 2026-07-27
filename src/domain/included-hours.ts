@@ -1,4 +1,5 @@
 import type { HourlyPrice, IncludedHour } from "./types.js";
+import { getCleverLocalParts, monthRangeUtc } from "./month.js";
 
 const WINTER_INCLUDED_HOURS = new Set([0, 1, 2, 3, 4, 5]);
 const SUMMER_EXTRA_INCLUDED_HOURS = new Set([11, 12, 13, 14, 15, 16]);
@@ -8,8 +9,7 @@ export function isSummerMonth(month: number): boolean {
 }
 
 export function isIncludedCleverHour(date: Date): boolean {
-  const month = date.getUTCMonth() + 1;
-  const hour = date.getUTCHours();
+  const { month, hour } = getCleverLocalParts(date);
 
   return (
     WINTER_INCLUDED_HOURS.has(hour) ||
@@ -24,12 +24,13 @@ export function filterIncludedHours(prices: HourlyPrice[]): IncludedHour[] {
     if (Number.isNaN(date.getTime()) || !isIncludedCleverHour(date)) {
       return [];
     }
+    const { month, hour } = getCleverLocalParts(date);
 
     return [
       {
         timestamp: price.timestamp,
-        hour: date.getUTCHours(),
-        month: date.getUTCMonth() + 1,
+        hour,
+        month,
         dkkPerKwh: price.dkkPerKwh,
         kind: price.kind
       }
@@ -50,8 +51,8 @@ export function countExpectedIncludedHoursForMonth(month: string): number {
     throw new Error("month must use a valid YYYY-MM value.");
   }
 
-  const from = Date.UTC(year, monthNumber - 1, 1, 0, 0, 0, 0);
-  const to = Date.UTC(year, monthNumber, 1, 0, 0, 0, 0);
+  const from = new Date(monthRangeUtc(month).from).getTime();
+  const to = new Date(monthRangeUtc(month).to).getTime();
   let count = 0;
 
   for (let timestamp = from; timestamp < to; timestamp += 60 * 60 * 1000) {
