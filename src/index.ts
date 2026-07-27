@@ -84,7 +84,7 @@ async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
   }
 
   const providerOptions = {
-    fetch,
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
     priceAreas
   };
   const provider = new StromligningPriceProvider(
