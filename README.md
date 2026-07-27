@@ -27,6 +27,8 @@ Current implementation:
 
 * Calculates an estimated national reimbursement spot price from supplied hourly
   national spot prices
+* Calculates total reimbursement rates with and without electricity tax refund
+  from configured tariff, system tariff, VAT, and refund components
 * Applies Clever's documented reimbursement time windows in Danish local time
 * Separates actual and forecast prices
 * Returns a confidence level based on the share of actual hours
@@ -35,8 +37,6 @@ Current implementation:
 
 Not implemented yet:
 
-* Full Clever reimbursement-rate composition
-* National tariff, VAT, and electricity tax components
 * Historical Clever rate validation
 
 Architecture
@@ -106,9 +106,9 @@ All estimates are unofficial.
 
 Only Clever can publish official reimbursement rates.
 
-The current implementation estimates only the spot-price component per kWh. It
-does not calculate personal charging reimbursement amounts and does not include
-tariffs, transport, taxes, VAT, subscriptions, or other add-ons.
+The current implementation estimates rates per kWh. It does not calculate
+personal charging reimbursement amounts and does not include subscriptions,
+fixed fees, customer-specific kWh usage, or customer-specific tariff handling.
 
 API
 
@@ -124,6 +124,11 @@ Query parameters:
 
 * month: Optional month in YYYY-MM format. Defaults to the current UTC month.
 * priceAreas: Optional comma-separated price areas. Defaults to DK1,DK2.
+* netTariffDkkPerKwh: Optional net tariff component. Defaults to 0.112.
+* systemTariffDkkPerKwh: Optional system tariff component. Defaults to 0.115.
+* vatRate: Optional VAT rate. Defaults to 0.25.
+* electricityTaxRefundDkkPerKwh: Optional electricity tax refund component.
+  Defaults to 0.004.
 
 Example:
 
@@ -230,6 +235,17 @@ Example response:
     "month": "2026-06",
     "generatedAt": "2026-06-18T10:00:00.000Z",
     "estimatedRateDkkPerKwh": 1.2333,
+    "rateBreakdown": {
+      "spotPriceDkkPerKwh": 1.2333,
+      "netTariffDkkPerKwh": 0.112,
+      "systemTariffDkkPerKwh": 0.115,
+      "subtotalBeforeVatDkkPerKwh": 1.4603,
+      "vatRate": 0.25,
+      "vatDkkPerKwh": 0.3651,
+      "totalExcludingElectricityTaxRefundDkkPerKwh": 1.8254,
+      "electricityTaxRefundDkkPerKwh": 0.004,
+      "totalIncludingElectricityTaxRefundDkkPerKwh": 1.8294
+    },
     "confidence": "medium",
     "includedHours": {
       "total": 3,

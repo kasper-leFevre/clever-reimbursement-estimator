@@ -61,9 +61,9 @@ components:
 * VAT
 * Electricity tax refund rate
 
-The first implementation estimates only the Nord Pool/spot-price component.
-The remaining components must be added later only when their national source,
-effective dates, and averaging rules are documented.
+The implementation estimates the Nord Pool/spot-price component and derives total
+rates from configured net tariff, system tariff, VAT, and electricity tax refund
+components.
 
 ⸻
 
@@ -217,10 +217,15 @@ Potential components:
 * Electricity tax adjustments
 * Electricity tax reimbursement
 
-These components are not part of the current estimator output.
+The default component values are based on Clevers published June 2026
+calculation:
 
-The exact composition should be continuously verified against Clever’s published
-methodology before any full-rate estimate is implemented.
+* Net tariff: 0.112 DKK/kWh
+* System tariff: 0.115 DKK/kWh
+* VAT: 25%
+* Electricity tax refund: 0.004 DKK/kWh
+
+These values must be configurable because they can change over time.
 
 ⸻
 
@@ -273,6 +278,34 @@ Average(
 Only hours matching Clever’s published time windows may be included.
 
 No other hours may be considered.
+
+Total Rate Formula
+
+Subtotal Before VAT
+=
+Estimated Monthly Spot-Price Component
++
+Net Tariff
++
+System Tariff
+
+VAT
+=
+Subtotal Before VAT
+*
+VAT Rate
+
+Total Excluding Electricity Tax Refund
+=
+Subtotal Before VAT
++
+VAT
+
+Total Including Electricity Tax Refund
+=
+Total Excluding Electricity Tax Refund
++
+Electricity Tax Refund
 
 ⸻
 

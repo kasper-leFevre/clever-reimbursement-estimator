@@ -44,6 +44,17 @@ test("estimates monthly reimbursement from included actual and forecast hours", 
   });
 
   assert.equal(estimate.estimatedRateDkkPerKwh, 2);
+  assert.deepEqual(estimate.rateBreakdown, {
+    spotPriceDkkPerKwh: 2,
+    netTariffDkkPerKwh: 0.112,
+    systemTariffDkkPerKwh: 0.115,
+    subtotalBeforeVatDkkPerKwh: 2.227,
+    vatRate: 0.25,
+    vatDkkPerKwh: 0.5568,
+    totalExcludingElectricityTaxRefundDkkPerKwh: 2.7838,
+    electricityTaxRefundDkkPerKwh: 0.004,
+    totalIncludingElectricityTaxRefundDkkPerKwh: 2.7878
+  });
   assert.equal(estimate.confidence, "medium");
   assert.deepEqual(estimate.includedHours, {
     total: 3,
@@ -52,4 +63,25 @@ test("estimates monthly reimbursement from included actual and forecast hours", 
     actual: 2,
     forecast: 1
   });
+});
+
+test("calculates total reimbursement rates using Clever June 2026 components", () => {
+  const estimate = estimateMonthlyReimbursement({
+    month: "2026-06",
+    generatedAt: "2026-07-01T10:00:00.000Z",
+    rateComponents: {
+      netTariffDkkPerKwh: 0.112,
+      systemTariffDkkPerKwh: 0.115,
+      vatRate: 0.25,
+      electricityTaxRefundDkkPerKwh: 0.004
+    },
+    prices: [
+      { timestamp: "2026-06-01T00:00:00.000Z", dkkPerKwh: 0.596, kind: "actual" }
+    ]
+  });
+
+  assert.equal(estimate.rateBreakdown.spotPriceDkkPerKwh, 0.596);
+  assert.equal(estimate.rateBreakdown.vatDkkPerKwh, 0.2058);
+  assert.equal(estimate.rateBreakdown.totalExcludingElectricityTaxRefundDkkPerKwh, 1.0288);
+  assert.equal(estimate.rateBreakdown.totalIncludingElectricityTaxRefundDkkPerKwh, 1.0328);
 });

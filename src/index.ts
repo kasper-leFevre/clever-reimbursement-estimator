@@ -1,6 +1,6 @@
 import { monthRangeUtc } from "./domain/month.js";
 import { estimateMonthlyReimbursement } from "./domain/reimbursement-estimator.js";
-import type { EstimateInput } from "./domain/types.js";
+import type { EstimateInput, RateComponentInput } from "./domain/types.js";
 import { StromligningPriceProvider } from "./providers/stromligning.js";
 
 interface Env {
@@ -74,6 +74,11 @@ export default {
 async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
   const month = url.searchParams.get("month") ?? new Date().toISOString().slice(0, 7);
   const priceAreas = parsePriceAreas(url.searchParams.get("priceAreas"));
+  const rateComponents = parseRateComponents(url.searchParams);
+
+  if (rateComponents instanceof Error) {
+    return badRequest(rateComponents.message);
+  }
 
   let range;
 
@@ -102,6 +107,7 @@ async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
       month,
       generatedAt: new Date().toISOString(),
       prices: providerResult.prices,
+      rateComponents,
       assumptions: providerResult.assumptions
     });
 
@@ -119,6 +125,34 @@ async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
       { status: 502 }
     );
   }
+}
+
+function parseRateComponents(params: URLSearchParams): Partial<RateComponentInput> | Error {
+  const mappings = [
+    ["netTariffDkkPerKwh", "netTariffDkkPerKwh"],
+    ["systemTariffDkkPerKwh", "systemTariffDkkPerKwh"],
+    ["vatRate", "vatRate"],
+    ["electricityTaxRefundDkkPerKwh", "electricityTaxRefundDkkPerKwh"]
+  ] as const;
+  const components: Partial<RateComponentInput> = {};
+
+  for (const [queryName, componentName] of mappings) {
+    const value = params.get(queryName);
+
+    if (value === null || value === "") {
+      continue;
+    }
+
+    const parsed = Number(value);
+
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      return new Error(`${queryName} must be a non-negative number.`);
+    }
+
+    components[componentName] = parsed;
+  }
+
+  return components;
 }
 
 function parsePriceAreas(value: string | null): string[] {

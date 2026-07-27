@@ -35,7 +35,17 @@ if (args.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   console.log(`Month: ${estimate.month}`);
-  console.log(`Estimated spot component: ${formatDkk(estimate.estimatedRateDkkPerKwh)} kr/kWh`);
+  console.log(`Estimated spot component: ${formatDkk(estimate.rateBreakdown.spotPriceDkkPerKwh)} kr/kWh`);
+  console.log(
+    `Total excluding electricity tax refund: ${formatDkk(
+      estimate.rateBreakdown.totalExcludingElectricityTaxRefundDkkPerKwh
+    )} kr/kWh`
+  );
+  console.log(
+    `Total including electricity tax refund: ${formatDkk(
+      estimate.rateBreakdown.totalIncludingElectricityTaxRefundDkkPerKwh
+    )} kr/kWh`
+  );
   console.log(`Confidence: ${estimate.confidence}`);
   console.log(
     `Included hours: ${estimate.includedHours.total}/${estimate.includedHours.expected} (${Math.round(
@@ -46,7 +56,7 @@ if (args.json) {
   console.log(`Forecast hours: ${estimate.includedHours.forecast}`);
   console.log(`Price areas: ${priceAreas.join(", ")}`);
   console.log("");
-  console.log("Scope: spot-price component only. Tariffs, transport, taxes, VAT, subscriptions, and kWh usage are excluded.");
+  console.log("Scope: excludes subscriptions, fixed fees, customer-specific kWh usage, and customer-specific tariff handling.");
   console.log(`Source: ${providerResult.dataSources.join(", ")}`);
 }
 

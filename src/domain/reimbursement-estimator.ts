@@ -1,15 +1,17 @@
 import { confidenceFromActualShare } from "./confidence.js";
 import { countExpectedIncludedHoursForMonth, filterIncludedHours } from "./included-hours.js";
+import { calculateRateBreakdown, resolveRateComponents } from "./rate-components.js";
+import { roundCurrency, roundRatio } from "./rounding.js";
 import type { EstimateInput, ReimbursementEstimate } from "./types.js";
 
 const ASSUMPTIONS = [
   "Uses the national reimbursement principle documented by Clever.",
   "Includes only Clever's published reimbursement time windows.",
-  "Estimates only the spot-price component per kWh.",
-  "Does not include tariffs, transport, taxes, VAT, subscriptions, or customer-specific charges.",
+  "Estimates the spot-price component per kWh and derives total rates from configured tariff/refund components.",
+  "Does not include subscriptions, fixed fees, or customer-specific kWh usage.",
   "Averages provided actual and forecast hourly national spot prices equally.",
   "Does not calculate DK1, DK2, or customer-specific rates.",
-  "Full Clever reimbursement-rate composition, rounding, and national weighting details remain open research items."
+  "Full Clever national weighting details remain open research items."
 ];
 
 export function estimateMonthlyReimbursement(input: EstimateInput): ReimbursementEstimate {
@@ -24,11 +26,13 @@ export function estimateMonthlyReimbursement(input: EstimateInput): Reimbursemen
   const forecastHours = includedHours.length - actualHours;
   const expectedHours = countExpectedIncludedHoursForMonth(input.month);
   const estimatedRate = roundCurrency(totalRate / includedHours.length);
+  const rateBreakdown = calculateRateBreakdown(estimatedRate, resolveRateComponents(input.rateComponents));
 
   return {
     month: input.month,
     generatedAt: input.generatedAt ?? new Date().toISOString(),
     estimatedRateDkkPerKwh: estimatedRate,
+    rateBreakdown,
     confidence: confidenceFromActualShare(actualHours, includedHours.length),
     includedHours: {
       total: includedHours.length,
@@ -39,12 +43,4 @@ export function estimateMonthlyReimbursement(input: EstimateInput): Reimbursemen
     },
     assumptions: [...ASSUMPTIONS, ...(input.assumptions ?? [])]
   };
-}
-
-export function roundCurrency(value: number): number {
-  return Math.round(value * 10000) / 10000;
-}
-
-function roundRatio(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }

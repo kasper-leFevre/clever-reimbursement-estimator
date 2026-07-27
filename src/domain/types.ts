@@ -26,13 +26,37 @@ export interface EstimateInput {
   month: string;
   generatedAt?: string;
   prices: HourlyPrice[];
+  rateComponents?: Partial<RateComponentInput>;
   assumptions?: string[];
+}
+
+export interface RateComponentInput {
+  netTariffDkkPerKwh: number;
+  systemTariffDkkPerKwh: number;
+  vatRate: number;
+  electricityTaxRefundDkkPerKwh: number;
+}
+
+export interface RateBreakdown {
+  spotPriceDkkPerKwh: number;
+  netTariffDkkPerKwh: number;
+  systemTariffDkkPerKwh: number;
+  subtotalBeforeVatDkkPerKwh: number;
+  vatRate: number;
+  vatDkkPerKwh: number;
+  totalExcludingElectricityTaxRefundDkkPerKwh: number;
+  electricityTaxRefundDkkPerKwh: number;
+  totalIncludingElectricityTaxRefundDkkPerKwh: number;
 }
 
 export interface ReimbursementEstimate {
   month: string;
   generatedAt: string;
+  /**
+   * Backwards-compatible alias for rateBreakdown.spotPriceDkkPerKwh.
+   */
   estimatedRateDkkPerKwh: number;
+  rateBreakdown: RateBreakdown;
   confidence: ConfidenceLevel;
   includedHours: {
     total: number;
