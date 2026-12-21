@@ -1,4 +1,4 @@
-import { monthRangeUtc } from "./domain/month.js";
+import { currentCleverMonth, monthRangeUtc } from "./domain/month.js";
 import { estimateMonthlyReimbursement } from "./domain/reimbursement-estimator.js";
 import type { EstimateInput, RateComponentInput } from "./domain/types.js";
 import { StromligningPriceProvider } from "./providers/stromligning.js";
@@ -72,7 +72,7 @@ export default {
 };
 
 async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
-  const month = url.searchParams.get("month") ?? new Date().toISOString().slice(0, 7);
+  const month = url.searchParams.get("month") ?? currentCleverMonth();
   const priceAreas = parsePriceAreas(url.searchParams.get("priceAreas"));
   const rateComponents = parseRateComponents(url.searchParams);
 
@@ -89,7 +89,7 @@ async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
   }
 
   const providerOptions = {
-    fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+    fetch: (...args: Parameters<typeof fetch>) => fetch(...args),
     priceAreas
   };
   const provider = new StromligningPriceProvider(
@@ -114,6 +114,9 @@ async function estimateCurrentMonth(url: URL, env: Env): Promise<Response> {
     return jsonResponse({
       estimate: {
         ...estimate,
+        energySurcharge: priceAreas.length === 2 && priceAreas.includes("DK1") && priceAreas.includes("DK2")
+          ? estimate.energySurcharge
+          : null,
         dataSources: providerResult.dataSources
       }
     });
@@ -160,8 +163,8 @@ function parsePriceAreas(value: string | null): string[] {
     return ["DK1", "DK2"];
   }
 
-  return value
+  return [...new Set(value
     .split(",")
     .map((area) => area.trim().toUpperCase())
-    .filter((area) => area.length > 0);
+    .filter((area) => area.length > 0))];
 }

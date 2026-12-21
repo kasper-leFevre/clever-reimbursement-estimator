@@ -29,6 +29,15 @@ export function monthRangeUtc(month: string): MonthRange {
   };
 }
 
+export function currentCleverMonth(date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLEVER_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(date);
+  return `${requiredPart(parts, "year")}-${requiredPart(parts, "month")}`;
+}
+
 export function getCleverLocalParts(date: Date): { month: number; hour: number } {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: CLEVER_TIME_ZONE,

@@ -27,8 +27,9 @@ All estimates produced by this project are unofficial.
 
 Only Clever can publish the official reimbursement rate.
 
-This estimator currently produces a spot-price estimate only. It does not
-produce the full Clever reimbursement rate.
+This estimator estimates the spot-price component and derives the full
+reimbursement rate using configurable components. It also estimates the
+separate energy surcharge rate.
 
 The purpose of this project is to provide the best possible estimate based on publicly available information and observed historical behaviour.
 
@@ -277,7 +278,7 @@ Average(
 
 Only hours matching Clever’s published time windows may be included.
 
-No other hours may be considered.
+No other hours may be considered for reimbursement.
 
 Total Rate Formula
 
@@ -309,43 +310,38 @@ Electricity Tax Refund
 
 ⸻
 
+Energy Surcharge
+
+Clever describes its surcharge separately from reimbursement:
+https://clever.dk/satser-tillaeg-og-priser/energitillaeg/
+https://clever.dk/hjaelp/faq/tillaeg-og-satser/generelt/hvorfor-er-grundsatsen-for-energitillaegget-0-89-krkwh/
+
+The rate is max(0, mean national spot price * (1 + VAT rate) - 0.89 DKK/kWh).
+Use all hours of the Danish calendar month, not only reimbursement hours.
+The threshold includes VAT. No grid tariffs, system tariffs, electricity tax,
+or tax refund enter the surcharge formula.
+
+Use the same provisional equal weighting of DK1 and DK2; exact national weighting
+and official rounding are not verified. Only use hours present in all chosen
+areas and exclude incomplete known quarter-hour groups. A single unlabelled
+record on the full hour is treated as hourly data. Partial-month estimates use
+available actual and forecast hours. Missing hours are not imputed. The response
+reports how much of the month is missing so the estimate is not confused with
+a final or statistically calibrated full-month prediction.
+
+Clever applies the official rate to customer-specific home and network charging
+energy; the estimator returns only the rate, never customer data or amount.
+
+⸻
+
 Confidence Model
 
-The project should expose a confidence level.
-
-Low
-
-Very early in month.
-
-Example:
-
-1st - 5th day
-
-Most hours are forecasted.
-
-⸻
-
-Medium
-
-Middle of month.
-
-Example:
-
-6th - 20th day
-
-Mix of actual and forecasted hours.
-
-⸻
-
-High
-
-Late in month.
-
-Example:
-
-Last 7 days of month
-
-Majority of included hours are actual observations.
+For both estimates, confidence is based on actual hours divided by the entire
+expected monthly hours (reimbursement windows or all hours, respectively).
+Low: below 35%; medium: 35% to below 75%; high: at least 75%.
+Expected hours follow Danish local calendar boundaries, including DST.
+Coverage is (actual + forecast) / expected. The labels are heuristics, not
+calibrated probabilities or error bounds.
 
 ⸻
 

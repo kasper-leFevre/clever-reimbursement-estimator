@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { filterIncludedHours, isIncludedCleverHour } from "../src/domain/included-hours.js";
 import { estimateMonthlyReimbursement } from "../src/domain/reimbursement-estimator.js";
+import { currentCleverMonth, monthRangeUtc } from "../src/domain/month.js";
 import type { HourlyPrice } from "../src/domain/types.js";
 
 test("includes night hours all year", () => {
@@ -55,7 +56,7 @@ test("estimates monthly reimbursement from included actual and forecast hours", 
     electricityTaxRefundDkkPerKwh: 0.004,
     totalIncludingElectricityTaxRefundDkkPerKwh: 2.7878
   });
-  assert.equal(estimate.confidence, "medium");
+  assert.equal(estimate.confidence, "low");
   assert.deepEqual(estimate.includedHours, {
     total: 3,
     expected: 360,
@@ -80,8 +81,72 @@ test("calculates total reimbursement rates using Clever June 2026 components", (
     ]
   });
 
+  assert.ok(estimate.rateBreakdown);
   assert.equal(estimate.rateBreakdown.spotPriceDkkPerKwh, 0.596);
   assert.equal(estimate.rateBreakdown.vatDkkPerKwh, 0.2058);
   assert.equal(estimate.rateBreakdown.totalExcludingElectricityTaxRefundDkkPerKwh, 1.0288);
   assert.equal(estimate.rateBreakdown.totalIncludingElectricityTaxRefundDkkPerKwh, 1.0328);
+});
+
+test("energy surcharge uses all hours, VAT only, and the published threshold", () => {
+  const estimate = estimateMonthlyReimbursement({
+    month: "2026-12",
+    rateComponents: { netTariffDkkPerKwh: 9, systemTariffDkkPerKwh: 8, electricityTaxRefundDkkPerKwh: 7 },
+    prices: [
+      { timestamp: "2026-12-01T00:00:00Z", dkkPerKwh: 1, kind: "actual" },
+      { timestamp: "2026-12-01T17:00:00Z", dkkPerKwh: 3, kind: "forecast" }
+    ]
+  });
+  assert.equal(estimate.estimatedRateDkkPerKwh, 1);
+  assert.deepEqual(estimate.energySurcharge, {
+    averageSpotPriceDkkPerKwh: 2,
+    averageSpotPriceIncludingVatDkkPerKwh: 2.5,
+    thresholdDkkPerKwh: 0.89,
+    estimatedRateDkkPerKwh: 1.61,
+    confidence: "low",
+    hours: { total: 2, expected: 744, coverageRatio: 0.003, actual: 1, forecast: 1, missing: 742 }
+  });
+});
+
+test("energy surcharge cannot be negative", () => {
+  for (const price of [-1, 0.5, 0.712]) {
+    const estimate = estimateMonthlyReimbursement({
+      month: "2026-12",
+      prices: [{ timestamp: "2026-12-01T00:00:00Z", dkkPerKwh: price, kind: "actual" }]
+    });
+    assert.equal(estimate.energySurcharge.estimatedRateDkkPerKwh, 0);
+  }
+});
+
+test("uses Danish month boundaries and unique hours, preferring actual over forecast", () => {
+  const estimate = estimateMonthlyReimbursement({
+    month: "2026-12",
+    prices: [
+      { timestamp: "2026-11-30T23:00:00Z", dkkPerKwh: 1, kind: "actual" },
+      { timestamp: "2026-12-01T00:00:00+01:00", dkkPerKwh: 99, kind: "forecast" },
+      { timestamp: "2026-11-30T22:00:00Z", dkkPerKwh: 99, kind: "actual" },
+      { timestamp: "2026-12-31T23:00:00Z", dkkPerKwh: 99, kind: "actual" }
+    ]
+  });
+  assert.equal(estimate.energySurcharge.hours.total, 1);
+  assert.equal(estimate.energySurcharge.averageSpotPriceDkkPerKwh, 1);
+  assert.equal(estimate.includedHours.total, 1);
+  assert.equal(estimate.confidence, "low");
+  assert.equal(currentCleverMonth(new Date("2026-11-30T23:00:00Z")), "2026-12");
+});
+
+test("complete DST months include the correct number of hours and high confidence", () => {
+  for (const [month, expected] of [["2026-03", 743], ["2026-10", 745]] as const) {
+    const range = monthRangeUtc(month);
+    const prices: HourlyPrice[] = [];
+    for (let t = Date.parse(range.from); t < Date.parse(range.to); t += 3600000) {
+      prices.push({ timestamp: new Date(t).toISOString(), dkkPerKwh: 1, kind: "actual" });
+    }
+    const estimate = estimateMonthlyReimbursement({ month, prices });
+    assert.equal(estimate.confidence, "high");
+    assert.equal(estimate.energySurcharge.confidence, "high");
+    assert.equal(estimate.energySurcharge.hours.expected, expected);
+    assert.equal(estimate.energySurcharge.hours.missing, 0);
+    assert.equal(estimate.energySurcharge.hours.coverageRatio, 1);
+  }
 });

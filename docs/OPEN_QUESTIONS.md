@@ -286,6 +286,20 @@ Do not use ML until evidence demonstrates improvement.
 
 ⸻
 
+OQ-009
+
+Title: Energy surcharge accuracy
+
+Status: Open
+
+The published formula and 0.89 DKK/kWh threshold are documented in
+CALCULATION_RULES.md. Exact DK1/DK2 weighting and official rounding remain
+unverified. Validate the surcharge estimate against Clever's published monthly
+rates and evaluate whether imputing uncovered hours improves accuracy before
+changing the partial-month estimation method.
+
+⸻
+
 Research Tasks
 
 RT-001

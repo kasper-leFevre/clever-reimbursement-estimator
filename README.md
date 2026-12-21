@@ -31,7 +31,9 @@ Current implementation:
   from configured tariff, system tariff, VAT, and refund components
 * Applies Clever's documented reimbursement time windows in Danish local time
 * Separates actual and forecast prices
-* Returns a confidence level based on the share of actual hours
+* Returns a confidence level based on actual hours as a share of the entire expected month
+* Estimates the national energy surcharge using all available monthly spot-price hours (including VAT) above 0.89 DKK/kWh, floored at zero
+* Reports actual, forecast, missing and expected hours separately for energy surcharge
 * Returns included-hour coverage for the selected month
 * Can fetch real prices and forecasts from Strømligning
 
@@ -122,7 +124,7 @@ GET /estimate/current
 
 Query parameters:
 
-* month: Optional month in YYYY-MM format. Defaults to the current UTC month.
+* month: Optional month in YYYY-MM format. Defaults to the current Danish calendar month.
 * priceAreas: Optional comma-separated price areas. Defaults to DK1,DK2.
 * netTariffDkkPerKwh: Optional net tariff component. Defaults to 0.112.
 * systemTariffDkkPerKwh: Optional system tariff component. Defaults to 0.115.
@@ -142,7 +144,7 @@ Install dependencies:
 npm install
 ```
 
-Run a local estimate for the current UTC month:
+Run a local estimate for the current Danish month:
 
 ```sh
 npm run estimate:current
@@ -189,6 +191,21 @@ Example request:
   ]
 }
 ```
+
+Energy surcharge
+
+The additive `estimate.energySurcharge` object is returned by both estimation
+endpoints. Its estimate uses all available prices, not reimbursement windows.
+It is unofficial and incomplete when `hours.missing` is nonzero. No missing
+hours are invented. The current-price endpoint returns `null` for this object
+if the selected price areas are not exactly DK1 and DK2.
+The POST endpoint assumes its supplied prices are national spot prices before VAT.
+
+When valid monthly prices exist only outside reimbursement windows,
+`estimatedRateDkkPerKwh` and `rateBreakdown` are null. The surcharge remains
+available for national prices. Clients should check for null before reading rates.
+
+See [calculation rules](docs/CALCULATION_RULES.md).
 
 Data Sources
 
@@ -246,7 +263,22 @@ Example response:
       "electricityTaxRefundDkkPerKwh": 0.004,
       "totalIncludingElectricityTaxRefundDkkPerKwh": 1.8294
     },
-    "confidence": "medium",
+    "energySurcharge": {
+      "averageSpotPriceDkkPerKwh": 1.2333,
+      "averageSpotPriceIncludingVatDkkPerKwh": 1.5417,
+      "thresholdDkkPerKwh": 0.89,
+      "estimatedRateDkkPerKwh": 0.6517,
+      "confidence": "low",
+      "hours": {
+        "total": 3,
+        "expected": 720,
+        "coverageRatio": 0.004,
+        "actual": 2,
+        "forecast": 1,
+        "missing": 717
+      }
+    },
+    "confidence": "low",
     "includedHours": {
       "total": 3,
       "expected": 360,
