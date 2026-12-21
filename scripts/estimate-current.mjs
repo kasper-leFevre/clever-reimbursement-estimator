@@ -1,13 +1,13 @@
-import { monthRangeUtc } from "../dist/src/domain/month.js";
+import { currentCleverMonth, monthRangeUtc } from "../dist/src/domain/month.js";
 import { estimateMonthlyReimbursement } from "../dist/src/domain/reimbursement-estimator.js";
 import { StromligningPriceProvider } from "../dist/src/providers/stromligning.js";
 
 const args = parseArgs(process.argv.slice(2));
-const month = args.month ?? new Date().toISOString().slice(0, 7);
-const priceAreas = (args.priceAreas ?? "DK1,DK2")
+const month = args.month ?? currentCleverMonth();
+const priceAreas = [...new Set((args.priceAreas ?? "DK1,DK2")
   .split(",")
   .map((area) => area.trim().toUpperCase())
-  .filter(Boolean);
+  .filter(Boolean))];
 
 const provider = new StromligningPriceProvider({
   fetch,
@@ -27,6 +27,9 @@ const estimate = estimateMonthlyReimbursement({
 const result = {
   estimate: {
     ...estimate,
+    energySurcharge: priceAreas.length === 2 && priceAreas.includes("DK1") && priceAreas.includes("DK2")
+      ? estimate.energySurcharge
+      : null,
     dataSources: providerResult.dataSources
   }
 };
@@ -35,17 +38,21 @@ if (args.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   console.log(`Month: ${estimate.month}`);
-  console.log(`Estimated spot component: ${formatDkk(estimate.rateBreakdown.spotPriceDkkPerKwh)} kr/kWh`);
-  console.log(
-    `Total excluding electricity tax refund: ${formatDkk(
-      estimate.rateBreakdown.totalExcludingElectricityTaxRefundDkkPerKwh
-    )} kr/kWh`
-  );
-  console.log(
-    `Total including electricity tax refund: ${formatDkk(
-      estimate.rateBreakdown.totalIncludingElectricityTaxRefundDkkPerKwh
-    )} kr/kWh`
-  );
+  if (estimate.rateBreakdown) {
+    console.log(`Estimated spot component: ${formatDkk(estimate.rateBreakdown.spotPriceDkkPerKwh)} kr/kWh`);
+    console.log(
+      `Total excluding electricity tax refund: ${formatDkk(
+        estimate.rateBreakdown.totalExcludingElectricityTaxRefundDkkPerKwh
+      )} kr/kWh`
+    );
+    console.log(
+      `Total including electricity tax refund: ${formatDkk(
+        estimate.rateBreakdown.totalIncludingElectricityTaxRefundDkkPerKwh
+      )} kr/kWh`
+    );
+  } else {
+    console.log("Reimbursement unavailable outside reimbursement windows.");
+  }
   console.log(`Confidence: ${estimate.confidence}`);
   console.log(
     `Included hours: ${estimate.includedHours.total}/${estimate.includedHours.expected} (${Math.round(
@@ -54,6 +61,11 @@ if (args.json) {
   );
   console.log(`Actual hours: ${estimate.includedHours.actual}`);
   console.log(`Forecast hours: ${estimate.includedHours.forecast}`);
+  const surcharge = result.estimate.energySurcharge;
+  if (surcharge) {
+    console.log(`Estimated energy surcharge: ${formatDkk(surcharge.estimatedRateDkkPerKwh)} kr/kWh`);
+    console.log(`Surcharge confidence: ${surcharge.confidence}; hours: ${surcharge.hours.total}/${surcharge.hours.expected}`);
+  }
   console.log(`Price areas: ${priceAreas.join(", ")}`);
   console.log("");
   console.log("Scope: excludes subscriptions, fixed fees, customer-specific kWh usage, and customer-specific tariff handling.");

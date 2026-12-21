@@ -49,14 +49,31 @@ export interface RateBreakdown {
   totalIncludingElectricityTaxRefundDkkPerKwh: number;
 }
 
+export interface EnergySurchargeEstimate {
+  averageSpotPriceDkkPerKwh: number;
+  averageSpotPriceIncludingVatDkkPerKwh: number;
+  thresholdDkkPerKwh: number;
+  estimatedRateDkkPerKwh: number;
+  confidence: ConfidenceLevel;
+  hours: {
+    total: number;
+    expected: number;
+    coverageRatio: number;
+    actual: number;
+    forecast: number;
+    missing: number;
+  };
+}
+
 export interface ReimbursementEstimate {
   month: string;
   generatedAt: string;
   /**
    * Backwards-compatible alias for rateBreakdown.spotPriceDkkPerKwh.
    */
-  estimatedRateDkkPerKwh: number;
-  rateBreakdown: RateBreakdown;
+  estimatedRateDkkPerKwh: number | null;
+  rateBreakdown: RateBreakdown | null;
+  energySurcharge: EnergySurchargeEstimate;
   confidence: ConfidenceLevel;
   includedHours: {
     total: number;

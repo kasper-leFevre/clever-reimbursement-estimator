@@ -48,6 +48,28 @@ test("maps Strømligning DK1 and DK2 prices to an equal-weighted national averag
             }
           },
           {
+            date: "2026-06-01T11:30:00.000Z",
+            resolution: "15m",
+            forecast: true,
+            details: { electricity: { value: priceArea === "DK1" ? 1 : 3 } }
+          },
+          {
+            date: "2026-06-01T11:45:00.000Z",
+            resolution: "15m",
+            forecast: true,
+            details: { electricity: { value: priceArea === "DK1" ? 3 : 5 } }
+          },
+          {
+            date: "2026-06-01T12:00:00.000Z",
+            resolution: "15m",
+            details: { electricity: { value: 100 } }
+          },
+          ...(priceArea === "DK1" ? [{
+            date: "2026-06-01T13:00:00.000Z",
+            resolution: "1h",
+            details: { electricity: { value: 100 } }
+          }] : []),
+          {
             date: "2026-07-01T00:00:00.000Z",
             details: {
               electricity: { value: 999 }

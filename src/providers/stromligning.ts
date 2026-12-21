@@ -17,6 +17,7 @@ interface StromligningPriceEntry {
 
 interface PriceSample {
   timestamp: string;
+  resolution: string | undefined;
   dkkPerKwh: number;
   kind: PriceKind;
 }
@@ -61,6 +62,7 @@ export class StromligningPriceProvider implements PriceProvider {
         "Uses details.electricity.value from Strømligning records as the spot-price component.",
         "Does not include Strømligning total price, tariffs, taxes, or VAT.",
         `Calculates a temporary national average by weighting ${this.priceAreas.join(", ")} equally.`,
+        "Only hours present in all selected price areas are used. Incomplete known quarter-hour groups are excluded.",
         "Strømligning data requires attribution for published/non-personal use."
       ],
       dataSources: [
@@ -95,18 +97,18 @@ export class StromligningPriceProvider implements PriceProvider {
     }
 
     return aggregateSamplesToHours(
-      body.prices.flatMap((entry) => this.toPriceSample(entry, request.to))
+      body.prices.flatMap((entry) => this.toPriceSample(entry, request.from, request.to))
     );
   }
 
-  private toPriceSample(entry: StromligningPriceEntry, exclusiveEnd: string): PriceSample[] {
+  private toPriceSample(entry: StromligningPriceEntry, inclusiveStart: string, exclusiveEnd: string): PriceSample[] {
     if (!entry.date) {
       return [];
     }
 
     const date = new Date(entry.date);
 
-    if (Number.isNaN(date.getTime()) || date >= new Date(exclusiveEnd)) {
+    if (Number.isNaN(date.getTime()) || date < new Date(inclusiveStart) || date >= new Date(exclusiveEnd)) {
       return [];
     }
 
@@ -119,6 +121,7 @@ export class StromligningPriceProvider implements PriceProvider {
     return [
       {
         timestamp: date.toISOString(),
+        resolution: entry.resolution,
         dkkPerKwh,
         kind: entry.forecast === true ? "forecast" : "actual"
       }
@@ -142,6 +145,7 @@ function averageNationalPrices(areaPrices: HourlyPrice[][]): HourlyPrice[] {
   }
 
   return [...byTimestamp.entries()]
+    .filter(([, prices]) => prices.length === areaPrices.length)
     .map(([timestamp, prices]) => ({
       timestamp,
       dkkPerKwh: prices.reduce((sum, price) => sum + price.dkkPerKwh, 0) / prices.length,
@@ -156,8 +160,15 @@ function resolveKind(prices: HourlyPrice[]): PriceKind {
 
 function aggregateSamplesToHours(samples: PriceSample[]): HourlyPrice[] {
   const byHour = new Map<string, PriceSample[]>();
-
+  const uniqueSamples = new Map<string, PriceSample>();
   for (const sample of samples) {
+    const existing = uniqueSamples.get(sample.timestamp);
+    if (!existing || (existing.kind === "forecast" && sample.kind === "actual")) {
+      uniqueSamples.set(sample.timestamp, sample);
+    }
+  }
+
+  for (const sample of uniqueSamples.values()) {
     const hour = floorToUtcHour(sample.timestamp);
     const existing = byHour.get(hour) ?? [];
     existing.push(sample);
@@ -165,6 +176,16 @@ function aggregateSamplesToHours(samples: PriceSample[]): HourlyPrice[] {
   }
 
   return [...byHour.entries()]
+    .filter(([timestamp, hourSamples]) => {
+      const startsOnHour = hourSamples.some((sample) => sample.timestamp === timestamp);
+      if (hourSamples.length === 1) {
+        return startsOnHour && hourSamples[0]!.resolution !== "15m";
+      }
+      // All four quarters must be present; do not treat a partial hour as actual.
+      return hourSamples.length === 4 && hourSamples.every(
+        (sample) => Date.parse(sample.timestamp) % 900000 === 0 && sample.resolution !== "1h"
+      );
+    })
     .map(([timestamp, hourSamples]) => ({
       timestamp,
       dkkPerKwh: hourSamples.reduce((sum, sample) => sum + sample.dkkPerKwh, 0) / hourSamples.length,
